@@ -1,0 +1,153 @@
+@model X.PagedList.IPagedList<DentalClinic.Web.DTOs.FacturaListDto>
+@using DentalClinic.Domain.Enums
+@{
+    ViewData["Title"] = "Facturación";
+    var filtro = ViewData["FiltroActual"] as string;
+    var estadoActual = ViewData["EstadoActual"] as string;
+}
+
+@if (TempData["Mensaje"] is string msg)
+{
+    <div id="toast" class="fixed top-6 right-6 z-50 flex items-center gap-3 bg-emerald-600 text-white px-5 py-3 rounded-xl shadow-lg animate-slide-in">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        <span class="text-sm font-medium">@msg</span>
+    </div>
+}
+
+<!-- Header -->
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+    <div>
+        <h1 class="text-3xl font-bold text-gray-900 tracking-tight">Facturación</h1>
+        <p class="mt-1 text-sm text-gray-500">Gestiona facturas y registra pagos</p>
+    </div>
+    <a asp-action="Create"
+       class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2.5 rounded-lg shadow-sm transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        Nueva Factura
+    </a>
+</div>
+
+<!-- Filters -->
+<form asp-action="Index" method="get" class="mb-6 flex flex-col sm:flex-row gap-3">
+    <input type="hidden" name="sortOrder" value="@ViewData["SortOrder"]" />
+    <div class="relative flex-1">
+        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
+            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.2-5.2m0 0A7.5 7.5 0 105.8 15.8a7.5 7.5 0 0010 0z"/></svg>
+        </div>
+        <input type="text" name="buscar" value="@filtro" placeholder="Buscar por Nº factura o paciente…"
+               class="w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-10 pr-4 text-sm shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition" />
+    </div>
+    <select name="estado" class="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition">
+        @foreach (SelectListItem item in ViewBag.EstadosSelect)
+        {
+            <option value="@item.Value" selected="@item.Selected">@item.Text</option>
+        }
+    </select>
+    <button type="submit" class="rounded-lg bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-gray-700 transition">Filtrar</button>
+</form>
+
+<!-- Table -->
+<div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+                        <a asp-action="Index" asp-route-sortOrder="@ViewData["NumSortParm"]" asp-route-buscar="@filtro" asp-route-estado="@estadoActual" class="hover:text-blue-600 inline-flex items-center gap-1 transition-colors">
+                            Factura
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7.5L7.5 3m0 0L12 7.5M7.5 3v13.5m13.5 0L16.5 21m0 0L12 16.5m4.5 4.5V7.5" /></svg>
+                        </a>
+                    </th>
+                    <th class="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 hidden sm:table-cell">Paciente</th>
+                    <th class="px-6 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 hidden md:table-cell">Total</th>
+                    <th class="px-6 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 hidden lg:table-cell">Saldo</th>
+                    <th class="px-6 py-3.5 text-center text-xs font-semibold uppercase tracking-wider text-gray-500">Estado</th>
+                    <th class="px-6 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Acciones</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="6" class="px-6 py-16 text-center">
+                        <svg class="mx-auto h-12 w-12 text-gray-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V19.5a2.25 2.25 0 002.25 2.25h.75"/></svg>
+                        <p class="mt-3 text-sm font-medium text-gray-500">No hay facturas registradas</p>
+                    </td></tr>
+                }
+                @foreach (var f in Model)
+                {
+                    var badgeClass = f.Estado switch
+                    {
+                        EstadoFactura.Pendiente           => "bg-amber-50 text-amber-700 ring-amber-600/20",
+                        EstadoFactura.ParcialmentePagada  => "bg-blue-50 text-blue-700 ring-blue-600/20",
+                        EstadoFactura.Pagada              => "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+                        EstadoFactura.Anulada             => "bg-red-50 text-red-700 ring-red-600/20",
+                        _                                 => "bg-gray-50 text-gray-600 ring-gray-500/20"
+                    };
+                    <tr class="hover:bg-gray-50/60 transition-colors">
+                        <td class="px-6 py-4">
+                            <p class="text-sm font-semibold text-gray-900">@f.NumeroFactura</p>
+                            <p class="text-xs text-gray-400">@f.FechaEmision.ToString("dd/MM/yyyy")</p>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-700 hidden sm:table-cell">@f.NombrePaciente</td>
+                        <td class="px-6 py-4 text-right text-sm font-semibold text-gray-900 hidden md:table-cell">S/@f.Total.ToString("N2")</td>
+                        <td class="px-6 py-4 text-right hidden lg:table-cell">
+                            @if (f.SaldoPendiente > 0)
+                            {
+                                <span class="text-sm font-semibold text-red-600">S/@f.SaldoPendiente.ToString("N2")</span>
+                            }
+                            else
+                            {
+                                <span class="text-sm font-semibold text-emerald-600">S/0.00</span>
+                            }
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset @badgeClass">@f.Estado</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="flex justify-end gap-1.5">
+                                <a asp-action="Detail" asp-route-id="@f.Id"
+                                   class="inline-flex items-center rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 transition">
+                                    Ver
+                                </a>
+                                @if (f.Estado != EstadoFactura.Pagada && f.Estado != EstadoFactura.Anulada)
+                                {
+                                    <a asp-action="RegistrarPago" asp-route-facturaId="@f.Id"
+                                       class="inline-flex items-center rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition">
+                                        + Pago
+                                    </a>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Pagination -->
+@if (Model.PageCount > 1)
+{
+    <nav class="mt-6 flex items-center justify-between">
+        <p class="text-sm text-gray-500">@Model.FirstItemOnPage–@Model.LastItemOnPage de @Model.TotalItemCount facturas</p>
+        <div class="flex gap-1">
+            @if (Model.HasPreviousPage)
+            {
+                <a asp-action="Index" asp-route-sortOrder="@ViewData["SortOrder"]" asp-route-buscar="@filtro" asp-route-estado="@estadoActual" asp-route-page="@(Model.PageNumber-1)"
+                   class="inline-flex items-center rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">←</a>
+            }
+            @for (int i = 1; i <= Model.PageCount; i++)
+            {
+                <a asp-action="Index" asp-route-sortOrder="@ViewData["SortOrder"]" asp-route-buscar="@filtro" asp-route-estado="@estadoActual" asp-route-page="@i"
+                   class="@(i == Model.PageNumber ? "inline-flex items-center rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm" : "inline-flex items-center rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition")">@i</a>
+            }
+            @if (Model.HasNextPage)
+            {
+                <a asp-action="Index" asp-route-sortOrder="@ViewData["SortOrder"]" asp-route-buscar="@filtro" asp-route-estado="@estadoActual" asp-route-page="@(Model.PageNumber+1)"
+                   class="inline-flex items-center rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">→</a>
+            }
+        </div>
+    </nav>
+}
+
+@section Scripts { <script>setTimeout(() => document.getElementById('toast')?.remove(), 4000);</script> }

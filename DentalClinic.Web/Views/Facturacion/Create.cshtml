@@ -1,0 +1,143 @@
+@model DentalClinic.Web.DTOs.FacturaFormDto
+@{
+    ViewData["Title"] = "Nueva Factura";
+}
+
+<div class="max-w-3xl mx-auto">
+    <a asp-action="Index" class="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 mb-6 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/></svg>
+        Volver a facturas
+    </a>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="border-b border-gray-100 bg-gray-50/50 px-6 py-5">
+            <h1 class="text-xl font-bold text-gray-900">Crear Nueva Factura</h1>
+            <p class="mt-1 text-sm text-gray-500">Selecciona el paciente y las citas completadas a incluir.</p>
+        </div>
+
+        <form asp-action="Create" method="post" class="px-6 py-6 space-y-6" id="facturaForm">
+            @Html.AntiForgeryToken()
+
+            <!-- Paciente + Impuesto -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                    <label asp-for="PacienteId" class="block text-sm font-medium text-gray-700 mb-1.5"></label>
+                    <select asp-for="PacienteId" asp-items="ViewBag.PacientesSelect" id="pacienteId"
+                            class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition">
+                        <option value="">— Seleccionar paciente —</option>
+                    </select>
+                    <span asp-validation-for="PacienteId" class="mt-1 block text-xs text-red-600"></span>
+                </div>
+                <div>
+                    <label asp-for="PorcentajeImpuesto" class="block text-sm font-medium text-gray-700 mb-1.5"></label>
+                    <div class="relative">
+                        <input asp-for="PorcentajeImpuesto" type="number" step="0.01" min="0" max="100" id="impuesto"
+                               class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 pr-8 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition" />
+                        <span class="absolute inset-y-0 right-3 flex items-center text-gray-400 text-sm">%</span>
+                    </div>
+                    <span asp-validation-for="PorcentajeImpuesto" class="mt-1 block text-xs text-red-600"></span>
+                </div>
+            </div>
+
+            <!-- Citas -->
+            <div>
+                <p class="text-sm font-medium text-gray-700 mb-2">Citas completadas sin facturar</p>
+                <div id="citasContainer">
+                    @if (ViewBag.CitasPendientes is List<DentalClinic.Web.DTOs.CitaListDto> citas && citas.Any())
+                    {
+                        <div class="rounded-lg border border-gray-200 divide-y divide-gray-100">
+                            @foreach (var c in citas)
+                            {
+                                <label class="flex items-center gap-4 px-4 py-3 hover:bg-gray-50 cursor-pointer">
+                                    <input type="checkbox" name="CitaIds" value="@c.Id"
+                                           class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cita-check" />
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-sm font-medium text-gray-900">@c.NombreServicio</p>
+                                        <p class="text-xs text-gray-400">@c.FechaHora.ToString("dd/MM/yyyy HH:mm")</p>
+                                    </div>
+                                    <span class="text-sm font-semibold text-gray-900 shrink-0">S/@c.PrecioServicio.ToString("N2")</span>
+                                </label>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p id="noCitas" class="text-sm text-gray-400 italic py-4">
+                            @(Model.PacienteId > 0 ? "Este paciente no tiene citas completadas pendientes de facturar." : "Selecciona un paciente para ver sus citas.")
+                        </p>
+                    }
+                </div>
+            </div>
+
+            <!-- Total Preview -->
+            <div class="rounded-xl bg-gray-900 text-white p-5 space-y-2">
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-400">Subtotal</span>
+                    <span id="previewSubtotal" class="font-medium">S/0.00</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-400">Impuesto (<span id="previewImpPct">@Model.PorcentajeImpuesto</span>%)</span>
+                    <span id="previewImpuesto" class="font-medium">S/0.00</span>
+                </div>
+                <div class="border-t border-gray-700 pt-2 flex justify-between text-base font-bold">
+                    <span>Total</span>
+                    <span id="previewTotal">S/0.00</span>
+                </div>
+            </div>
+
+            <!-- Buttons -->
+            <div class="flex justify-end gap-3 border-t border-gray-100 pt-5">
+                <a asp-action="Index" class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">Cancelar</a>
+                <button type="submit"
+                        class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition">
+                    Generar Factura
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const calcUrl  = '@Url.Action("CalcularTotal", "Facturacion")';
+    const impInput = document.getElementById('impuesto');
+    let debounce   = null;
+
+    function getCheckedIds() {
+        return [...document.querySelectorAll('.cita-check:checked')].map(el => el.value);
+    }
+
+    async function recalcular() {
+        const ids      = getCheckedIds();
+        const impuesto = parseFloat(impInput.value) || 0;
+        document.getElementById('previewImpPct').textContent = impuesto;
+
+        if (ids.length === 0) {
+            document.getElementById('previewSubtotal').textContent = 'S/0.00';
+            document.getElementById('previewImpuesto').textContent = 'S/0.00';
+            document.getElementById('previewTotal').textContent    = 'S/0.00';
+            return;
+        }
+
+        const params = ids.map(id => `citaIds=${id}`).join('&') + `&impuesto=${impuesto}`;
+        const res = await fetch(`${calcUrl}?${params}`);
+        const d   = await res.json();
+
+        document.getElementById('previewSubtotal').textContent = 'S/' + d.subtotal.toFixed(2);
+        document.getElementById('previewImpuesto').textContent = 'S/' + d.impuesto.toFixed(2);
+        document.getElementById('previewTotal').textContent    = 'S/' + d.total.toFixed(2);
+    }
+
+    document.querySelectorAll('.cita-check').forEach(el => el.addEventListener('change', recalcular));
+    impInput.addEventListener('input', () => { clearTimeout(debounce); debounce = setTimeout(recalcular, 300); });
+
+    // Load citas when patient changes (page reload approach)
+    document.getElementById('pacienteId').addEventListener('change', function() {
+        const id = this.value;
+        if (id) window.location.href = '@Url.Action("Create", "Facturacion")' + '?pacienteId=' + id;
+    });
+
+    recalcular();
+</script>
+<partial name="_ValidationScriptsPartial" />
+}

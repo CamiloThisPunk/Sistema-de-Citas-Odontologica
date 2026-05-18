@@ -1,0 +1,122 @@
+@model DentalClinic.Web.DTOs.FacturaDetailDto
+@using DentalClinic.Domain.Enums
+@{
+    ViewData["Title"] = $"Factura {Model.NumeroFactura}";
+    var badgeClass = Model.Estado switch
+    {
+        EstadoFactura.Pendiente           => "bg-amber-50 text-amber-700 ring-amber-600/20",
+        EstadoFactura.ParcialmentePagada  => "bg-blue-50 text-blue-700 ring-blue-600/20",
+        EstadoFactura.Pagada              => "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+        EstadoFactura.Anulada             => "bg-red-50 text-red-700 ring-red-600/20",
+        _                                 => "bg-gray-50 text-gray-600 ring-gray-500/20"
+    };
+}
+
+@if (TempData["Mensaje"] is string msg)
+{
+    <div id="toast" class="fixed top-6 right-6 z-50 flex items-center gap-3 bg-emerald-600 text-white px-5 py-3 rounded-xl shadow-lg animate-slide-in">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        <span class="text-sm font-medium">@msg</span>
+    </div>
+}
+
+<div class="max-w-4xl mx-auto space-y-6">
+    <!-- Back -->
+    <a asp-action="Index" class="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/></svg>
+        Volver a Facturas
+    </a>
+
+    <!-- Invoice card -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-100 bg-gray-50/50 px-6 py-5">
+            <div>
+                <h1 class="text-xl font-bold text-gray-900">@Model.NumeroFactura</h1>
+                <p class="mt-1 text-sm text-gray-500">@Model.NombrePaciente · Emitida el @Model.FechaEmision.ToString("dd/MM/yyyy")</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="inline-flex items-center rounded-full px-3 py-1 text-sm font-medium ring-1 ring-inset @badgeClass">@Model.Estado</span>
+                @if (Model.Estado != EstadoFactura.Pagada && Model.Estado != EstadoFactura.Anulada)
+                {
+                    <a asp-action="RegistrarPago" asp-route-facturaId="@Model.Id"
+                       class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 transition">
+                        + Registrar Pago
+                    </a>
+                }
+            </div>
+        </div>
+
+        <!-- Totals summary -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 divide-x divide-gray-100 border-b border-gray-100">
+            <div class="px-6 py-4">
+                <p class="text-xs font-semibold uppercase text-gray-400">Subtotal</p>
+                <p class="mt-1 text-xl font-bold text-gray-900">S/@Model.Subtotal.ToString("N2")</p>
+            </div>
+            <div class="px-6 py-4">
+                <p class="text-xs font-semibold uppercase text-gray-400">Impuesto (@Model.PorcentajeImpuesto%)</p>
+                <p class="mt-1 text-xl font-bold text-gray-900">S/@((Model.Total - Model.Subtotal).ToString("N2"))</p>
+            </div>
+            <div class="px-6 py-4">
+                <p class="text-xs font-semibold uppercase text-gray-400">Total</p>
+                <p class="mt-1 text-xl font-bold text-gray-900">S/@Model.Total.ToString("N2")</p>
+            </div>
+            <div class="px-6 py-4">
+                <p class="text-xs font-semibold uppercase text-gray-400">Saldo Pendiente</p>
+                <p class="mt-1 text-xl font-bold @(Model.SaldoPendiente > 0 ? "text-red-600" : "text-emerald-600")">S/@Model.SaldoPendiente.ToString("N2")</p>
+            </div>
+        </div>
+
+        <!-- Citas section -->
+        <div class="px-6 py-5">
+            <h2 class="text-base font-semibold text-gray-900 mb-3">Servicios Incluidos</h2>
+            @if (!Model.Citas.Any())
+            {
+                <p class="text-sm text-gray-400 italic">Sin citas asociadas.</p>
+            }
+            else
+            {
+                <div class="rounded-lg border border-gray-200 divide-y divide-gray-100">
+                    @foreach (var c in Model.Citas)
+                    {
+                        <div class="flex items-center justify-between px-4 py-3">
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">@c.NombreServicio</p>
+                                <p class="text-xs text-gray-400">@c.FechaHora.ToString("dd/MM/yyyy HH:mm") · @c.DuracionMinutos min</p>
+                            </div>
+                            <span class="text-sm font-semibold text-gray-900">S/@c.PrecioServicio.ToString("N2")</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- Pagos section -->
+        <div class="px-6 pb-6">
+            <h2 class="text-base font-semibold text-gray-900 mb-3">Historial de Pagos</h2>
+            @if (!Model.Pagos.Any())
+            {
+                <p class="text-sm text-gray-400 italic">Sin pagos registrados.</p>
+            }
+            else
+            {
+                <div class="rounded-lg border border-gray-200 divide-y divide-gray-100">
+                    @foreach (var p in Model.Pagos)
+                    {
+                        <div class="flex items-center justify-between px-4 py-3">
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">@p.MetodoPago</p>
+                                <p class="text-xs text-gray-400">@p.FechaPago.ToString("dd/MM/yyyy HH:mm")
+                                    @if (!string.IsNullOrWhiteSpace(p.Referencia)) { <span> · Ref: @p.Referencia</span> }
+                                </p>
+                            </div>
+                            <span class="text-sm font-bold text-emerald-700">S/@p.Monto.ToString("N2")</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts { <script>setTimeout(() => document.getElementById('toast')?.remove(), 4000);</script> }

@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="DentalClinic.Domain/DentalClinic.Domain.csproj" />
+  <Project Path="DentalClinic.Infrastructure/DentalClinic.Infrastructure.csproj" />
+  <Project Path="DentalClinic.Tests/DentalClinic.Tests.csproj" />
+  <Project Path="DentalClinic.Web/DentalClinic.Web.csproj" />
+</Solution>

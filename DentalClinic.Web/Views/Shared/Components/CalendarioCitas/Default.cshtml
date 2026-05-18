@@ -1,0 +1,30 @@
+@model IEnumerable<DentalClinic.Web.DTOs.CitaListDto>
+
+<div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+    <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+            <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" /></svg>
+            Próximas Citas (7 días)
+        </h2>
+        <a asp-controller="Citas" asp-action="Index" class="text-sm font-medium text-blue-600 hover:text-blue-700 transition">Ver todas &rarr;</a>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="text-center py-8">
+            <div class="mx-auto w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center mb-3">
+                <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
+            </div>
+            <p class="text-sm text-gray-500 font-medium">No hay citas programadas para esta semana.</p>
+        </div>
+    }
+    else
+    {
+        <ul class="divide-y divide-gray-100 -mx-4">
+            @foreach (var cita in Model)
+            {
+                <partial name="_CitaItem" model="cita" />
+            }
+        </ul>
+    }
+</div>

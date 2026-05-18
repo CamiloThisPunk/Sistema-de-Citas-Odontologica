@@ -1,0 +1,46 @@
+@model DentalClinic.Web.DTOs.CitaCancelDto
+@{
+    ViewData["Title"] = "Cancelar Cita";
+}
+
+<div class="max-w-lg mx-auto">
+    <a asp-action="Index" class="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 mb-6 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/></svg>
+        Volver a la lista
+    </a>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="border-b border-orange-100 bg-orange-50/60 px-6 py-5 flex items-start gap-4">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100">
+                <svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold text-gray-900">Cancelar Cita #@Model.Id</h1>
+                <p class="mt-1 text-sm text-gray-600">Esta acción cambiará el estado de la cita a <strong>Cancelada</strong> y notificará al paciente por correo.</p>
+            </div>
+        </div>
+
+        <form asp-action="Cancelar" method="post" class="px-6 py-6 space-y-5">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id" />
+
+            <div>
+                <label asp-for="Motivo" class="block text-sm font-medium text-gray-700 mb-1.5"></label>
+                <textarea asp-for="Motivo" rows="3"
+                          class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm resize-none placeholder:text-gray-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 focus:outline-none transition"
+                          placeholder="Ingresa el motivo de cancelación (opcional)…"></textarea>
+                <span asp-validation-for="Motivo" class="mt-1 block text-xs text-red-600"></span>
+            </div>
+
+            <div class="flex justify-end gap-3 border-t border-gray-100 pt-5">
+                <a asp-action="Index" class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
+                    Volver
+                </a>
+                <button type="submit"
+                        class="rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 transition">
+                    Confirmar Cancelación
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

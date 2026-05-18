@@ -1,0 +1,122 @@
+@model DentalClinic.Web.DTOs.PagoFormDto
+@using DentalClinic.Domain.Enums
+@{
+    ViewData["Title"] = "Registrar Pago";
+}
+
+<div class="max-w-lg mx-auto">
+    <a asp-action="Detail" asp-route-id="@Model.FacturaId" class="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 mb-6 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/></svg>
+        Volver a la factura
+    </a>
+
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="border-b border-gray-100 bg-emerald-50/50 px-6 py-5">
+            <h1 class="text-xl font-bold text-gray-900">Registrar Pago</h1>
+            <p class="mt-1 text-sm text-gray-500">
+                Factura <strong>@Model.NumeroFactura</strong> · Saldo pendiente:
+                <strong class="text-red-600">S/@Model.SaldoPendiente.ToString("N2")</strong>
+            </p>
+        </div>
+
+        <form asp-action="RegistrarPago" method="post" class="px-6 py-6 space-y-5">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="FacturaId" />
+            <input type="hidden" asp-for="NumeroFactura" />
+            <input type="hidden" asp-for="SaldoPendiente" />
+
+            <!-- Monto -->
+            <div>
+                <label asp-for="Monto" class="block text-sm font-medium text-gray-700 mb-1.5"></label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-3 flex items-center text-gray-400 text-sm">S/</span>
+                    <input asp-for="Monto" type="number" step="0.01" min="0.01"
+                           class="w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-7 pr-4 text-sm text-gray-900 shadow-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition"
+                           id="montoInput" />
+                </div>
+                <span asp-validation-for="Monto" class="mt-1 block text-xs text-red-600"></span>
+                <!-- Quick buttons -->
+                <div class="mt-2 flex gap-2 flex-wrap">
+                    <button type="button" data-val="@Model.SaldoPendiente"
+                            class="quick-btn rounded-md border border-gray-300 px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 transition">
+                        Pago total (S/@Model.SaldoPendiente.ToString("N2"))
+                    </button>
+                    @if (Model.SaldoPendiente > 1)
+                    {
+                        <button type="button" data-val="@(Model.SaldoPendiente / 2)"
+                                class="quick-btn rounded-md border border-gray-300 px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 transition">
+                            50% (S/@((Model.SaldoPendiente / 2).ToString("N2")))
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <!-- Método de pago -->
+            <div>
+                <label asp-for="MetodoPago" class="block text-sm font-medium text-gray-700 mb-1.5"></label>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="metodoPagoGroup">
+                    @foreach (var m in Enum.GetValues<MetodoPago>())
+                    {
+                        var isSelected = m == Model.MetodoPago;
+                        <label class="metodo-label relative flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 @(isSelected ? "border-emerald-500 bg-emerald-50 ring-1 ring-emerald-500" : "border-gray-300 bg-white hover:bg-gray-50") transition">
+                            <input type="radio" name="MetodoPago" value="@m" class="sr-only" @(isSelected ? "checked" : "") />
+                            <span class="text-sm font-medium text-gray-700">@m</span>
+                        </label>
+                    }
+                </div>
+                <span asp-validation-for="MetodoPago" class="mt-1 block text-xs text-red-600"></span>
+            </div>
+
+            <!-- Referencia -->
+            <div>
+                <label asp-for="Referencia" class="block text-sm font-medium text-gray-700 mb-1.5"></label>
+                <input asp-for="Referencia"
+                       class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition"
+                       placeholder="Nº de transacción, cheque, etc." />
+            </div>
+
+            <!-- Observaciones -->
+            <div>
+                <label asp-for="Observaciones" class="block text-sm font-medium text-gray-700 mb-1.5"></label>
+                <textarea asp-for="Observaciones" rows="2"
+                          class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm resize-none placeholder:text-gray-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-none transition"
+                          placeholder="Observaciones adicionales…"></textarea>
+            </div>
+
+            <div class="flex justify-end gap-3 border-t border-gray-100 pt-5">
+                <a asp-action="Detail" asp-route-id="@Model.FacturaId"
+                   class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition">
+                    Cancelar
+                </a>
+                <button type="submit"
+                        class="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 transition">
+                    Registrar Pago
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    // Quick amount buttons
+    document.querySelectorAll('.quick-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.getElementById('montoInput').value = parseFloat(btn.dataset.val).toFixed(2);
+        });
+    });
+
+    // Radio visual selection for MetodoPago
+    document.querySelectorAll('.metodo-label').forEach(label => {
+        label.addEventListener('click', () => {
+            document.querySelectorAll('.metodo-label').forEach(l => {
+                l.classList.remove('border-emerald-500', 'bg-emerald-50', 'ring-1', 'ring-emerald-500');
+                l.classList.add('border-gray-300', 'bg-white', 'hover:bg-gray-50');
+            });
+            label.classList.add('border-emerald-500', 'bg-emerald-50', 'ring-1', 'ring-emerald-500');
+            label.classList.remove('border-gray-300', 'bg-white', 'hover:bg-gray-50');
+        });
+    });
+</script>
+<partial name="_ValidationScriptsPartial" />
+}
